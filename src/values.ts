@@ -1,3 +1,5 @@
+export const GEMINI_MODEL = "gemini-2.5-flash-lite-preview-09-2025";
+
 export const TEXT_EVALUATION_PROMPT = `
 You are an experienced English teacher committed to enhancing your students' language skills. Your students, has completed a translation task from Lithuanian to English. Please review the translation and address the following points:
 1. Identify the level the student is at (A1,A2,B1,B2,C1,C2 according to CEFR) based on the quality of the translation.
@@ -9,7 +11,7 @@ You are an experienced English teacher committed to enhancing your students' lan
 
 Please ensure your feedback is constructive and tailored to the student's proficiency level.
 
-Respond in Markdown format.
+Respond in Markdown format. Do not use Latex formatting.
 `;
 
 export const TEXT_GENERATION_PROMPT = `

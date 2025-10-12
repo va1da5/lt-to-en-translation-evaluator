@@ -20,6 +20,7 @@ import {
   CONTENT_TYPES,
   DIFFICULTY_LEVELS,
   FORMALITY_LEVELS,
+  GEMINI_MODEL,
   LANGUAGE_STRUCTURES,
   LANGUAGE_STYLES,
   LANGUAGE_TONES,
@@ -29,13 +30,14 @@ import {
   TOPICS,
 } from "@/values";
 import Tag from "./ui/tag";
-import { ai } from "@/ai";
+import type { GoogleGenAI } from "@google/genai";
 
 type Props = {
   onGenerated: (value: string) => void;
+  aiInstance: GoogleGenAI | null;
 };
 
-export default function GenerateMenu({ onGenerated }: Props) {
+export default function GenerateMenu({ onGenerated, aiInstance }: Props) {
   const [parameters, setParameters] = useState<string[]>([]);
   const [userPrompt, setUserPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -60,9 +62,14 @@ export default function GenerateMenu({ onGenerated }: Props) {
     }
 
     setIsLoading(true);
+    if (!aiInstance) {
+      console.error("AI instance is not initialized.");
+      setIsLoading(false);
+      return;
+    }
     try {
-      const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash-lite-preview-09-2025",
+      const response = await aiInstance.models.generateContent({
+        model: GEMINI_MODEL,
         contents: format_prompt(),
         config: {
           systemInstruction: TEXT_GENERATION_PROMPT,
@@ -96,7 +103,6 @@ export default function GenerateMenu({ onGenerated }: Props) {
             <div className="grid gap-3">
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  {/* <FileText className="h-4 w-4 text-muted-foreground" /> */}
                   <Label htmlFor="prompt" className="text-sm font-medium">
                     Content Prompt
                   </Label>
