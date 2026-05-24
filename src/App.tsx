@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Languages, Sparkles, CheckCircle } from "lucide-react";
+import { Languages, Sparkles, CheckCircle, Mic, Square } from "lucide-react";
 
 import ReactMarkdown from "react-markdown";
 import { GEMINI_MODEL, TEXT_EVALUATION_PROMPT } from "./values";
@@ -20,6 +20,11 @@ import ApiKey from "./components/apikey";
 import { getAiInstance } from "./ai";
 import type { GoogleGenAI } from "@google/genai";
 import { cn } from "./lib/utils";
+import type {
+  SpeechRecognition,
+  SpeechRecognitionEvent,
+  SpeechRecognitionConstructor,
+} from "./types/speech";
 
 export default function App() {
   const [originalText, setOriginalText] = useState("");
@@ -29,6 +34,11 @@ export default function App() {
   const [showKeyDialog, setShowKeyDialog] = useState(true);
   const [apikey, setApiKey] = useState("");
   const [ai, setAI] = useState<GoogleGenAI | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const SpeechRecognitionConstructor = useRef<
+    SpeechRecognitionConstructor | null | undefined
+  >(null);
 
   useEffect(() => {
     const storedKey = localStorage.getItem("gemini_api_key");
@@ -47,6 +57,58 @@ export default function App() {
     setAI(aiInstance);
     localStorage.setItem("gemini_api_key", key);
     setShowKeyDialog(false);
+  };
+
+  const handleVoiceInput = () => {
+    console.log("Voice input triggered");
+
+    if (!SpeechRecognitionConstructor.current) {
+      SpeechRecognitionConstructor.current =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+    }
+
+    if (!SpeechRecognitionConstructor.current) {
+      alert("Speech Recognition is not supported in your browser.");
+      return;
+    }
+
+    if (!recognitionRef.current) {
+      recognitionRef.current = new SpeechRecognitionConstructor.current();
+      recognitionRef.current.continuous = true;
+      recognitionRef.current.interimResults = true;
+      recognitionRef.current.lang = "en-US";
+
+      recognitionRef.current.onstart = () => {
+        setIsRecording(true);
+      };
+
+      recognitionRef.current.onend = () => {
+        setIsRecording(false);
+      };
+
+      recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+
+          console.log(event.results);
+
+          if (event.results[i].isFinal) {
+            setTranslatedText((prev) => prev + (prev ? " " : "") + transcript);
+          }
+        }
+      };
+
+      recognitionRef.current.onerror = () => {
+        setIsRecording(false);
+      };
+    }
+
+    if (isRecording) {
+      recognitionRef.current.stop();
+      setIsRecording(false);
+    } else {
+      recognitionRef.current.start();
+    }
   };
 
   const handleEvaluate = async () => {
@@ -96,7 +158,7 @@ export default function App() {
           <div
             className={cn(
               "w-2 h-2 rounded-full",
-              apikey.length > 3 ? "bg-green-500" : "bg-red-500"
+              apikey.length > 3 ? "bg-green-500" : "bg-red-500",
             )}
           />
           API Key
@@ -166,13 +228,30 @@ export default function App() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Textarea
-                spellCheck={false}
-                placeholder="Enter your translation here..."
-                value={translatedText}
-                onChange={(e) => setTranslatedText(e.target.value)}
-                className="min-h-[200px] resize-none"
-              />
+              <div className="space-y-3">
+                <div className="relative">
+                  <Textarea
+                    spellCheck={false}
+                    placeholder="Enter your translation here..."
+                    value={translatedText}
+                    onChange={(e) => setTranslatedText(e.target.value)}
+                    className="min-h-[200px] resize-none pr-12"
+                  />
+                  <Button
+                    size="sm"
+                    variant={isRecording ? "destructive" : "outline"}
+                    onClick={handleVoiceInput}
+                    className="absolute bottom-3 right-3"
+                    title={isRecording ? "Stop recording" : "Start voice input"}
+                  >
+                    {isRecording ? (
+                      <Square className="h-4 w-4" />
+                    ) : (
+                      <Mic className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
