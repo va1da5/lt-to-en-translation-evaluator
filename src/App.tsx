@@ -90,8 +90,6 @@ export default function App() {
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript;
 
-          console.log(event.results);
-
           if (event.results[i].isFinal) {
             setTranslatedText((prev) => prev + (prev ? " " : "") + transcript);
           }

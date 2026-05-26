@@ -1,4 +1,4 @@
-export const GEMINI_MODEL = "gemini-2.5-flash-lite-preview-09-2025";
+export const GEMINI_MODEL = "gemini-2.5-flash";
 
 export const TEXT_EVALUATION_PROMPT = `
 You are an experienced English teacher committed to enhancing your students' language skills. Your students, has completed a translation task from Lithuanian to English. Please review the translation and address the following points:
